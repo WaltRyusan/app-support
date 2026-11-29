@@ -92,7 +92,8 @@ let H = Int(opts["height"] ?? "") ?? 2868
 
 // 文字の大きさや余白は 1320 幅を基準に決めてある。
 // サイズを変えたときは同じ比率で拡縮しないと、字だけ大きいまま残る。
-let k = CGFloat(W) / 1320
+// 横向き（--width 2868 --height 1320）でも文字が大きくなりすぎないよう、短い辺で決める
+let k = CGFloat(min(W, H)) / 1320
 
 /// 背景のグラデーション色。--bg "#RRGGBB,#RRGGBB,#RRGGBB" で差し替える。
 /// アプリごとに変えないと、並べたときに同じ人が作ったものだと分かってしまう。
@@ -141,7 +142,8 @@ let cg2 = opts["in2"].map { cropIfNeeded(loadImage($0), opts["crop"]) }
 let cs = CGColorSpaceCreateDeviceRGB()
 guard let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8,
                           bytesPerRow: 0, space: cs,
-                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                          // 透明の情報を持たせない。App Store Connect は透明を含む画像を受け付けない
+                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
     print("コンテキスト生成失敗"); exit(1)
 }
 
@@ -172,13 +174,18 @@ func drawCentered(_ text: String, size: CGFloat, y: CGFloat, color: CGColor,
 }
 
 // キャプション
-drawCentered(title, size: 112 * k, y: CGFloat(H) - 320 * k, color: CGColor(gray: 1, alpha: 1), weight: .heavy)
-drawCentered(sub, size: 62 * k, y: CGFloat(H) - 440 * k, color: CGColor(gray: 1, alpha: 0.62), weight: .medium)
+// 横向きは縦の余裕がないので、キャプションを小さく上に詰め、画面を大きく見せる
+let landscape = W > H
+let layout = landscape
+    ? (titleSize: 88.0, titleY: 170.0, subSize: 50.0, subY: 255.0, barY: 315.0, areaTop: 360.0, minBottom: 60.0)
+    : (titleSize: 112.0, titleY: 320.0, subSize: 62.0, subY: 440.0, barY: 530.0, areaTop: 660.0, minBottom: 150.0)
+drawCentered(title, size: layout.titleSize * k, y: CGFloat(H) - layout.titleY * k, color: CGColor(gray: 1, alpha: 1), weight: .heavy)
+drawCentered(sub, size: layout.subSize * k, y: CGFloat(H) - layout.subY * k, color: CGColor(gray: 1, alpha: 0.62), weight: .medium)
 
 // アクセントの下線
 let barW: CGFloat = 132 * k, barH: CGFloat = 10 * k
 ctx.setFillColor(accent)
-ctx.fill(CGRect(x: (CGFloat(W) - barW) / 2, y: CGFloat(H) - 530 * k, width: barW, height: barH))
+ctx.fill(CGRect(x: (CGFloat(W) - barW) / 2, y: CGFloat(H) - layout.barY * k, width: barW, height: barH))
 
 // MARK: - 画像本体
 
@@ -207,8 +214,8 @@ func drawShot(_ img: CGImage, in rect: CGRect, radius: CGFloat) {
 // キャプションの直下に置く。
 // 領域内で中央寄せにすると、横長の切り抜きのときに
 // キャプションとの間が大きく空いてしまうため。
-let areaTop = CGFloat(H) - 660 * k
-let minBottom: CGFloat = 150 * k
+let areaTop = CGFloat(H) - layout.areaTop * k
+let minBottom: CGFloat = layout.minBottom * k
 
 // --labels "SV,旧HOME" で各画像の下に見出しを付ける
 let labels = (opts["labels"] ?? "")
@@ -267,8 +274,15 @@ if let cg2 {
         }
     }
 } else {
-    let imgW = CGFloat(W) * scale
-    let imgH = imgW * CGFloat(cg.height) / CGFloat(cg.width)
+    // 縦長の画面をそのまま貼ると、指定の幅では領域に収まらずキャプションに重なる。
+    // そのときは高さに合わせて縮める
+    let maxH = areaTop - minBottom
+    var imgW = CGFloat(W) * scale
+    var imgH = imgW * CGFloat(cg.height) / CGFloat(cg.width)
+    if imgH > maxH {
+        imgH = maxH
+        imgW = imgH * CGFloat(cg.width) / CGFloat(cg.height)
+    }
     let y = max(minBottom, areaTop - imgH)
     drawShot(cg, in: CGRect(x: (CGFloat(W) - imgW) / 2, y: y, width: imgW, height: imgH), radius: 48 * k)
 }
@@ -280,7 +294,8 @@ guard let out = ctx.makeImage(),
 try! data.write(to: URL(fileURLWithPath: outPath))
 // どのストア向けのサイズで出したのかを毎回示す。
 // この画像を元に別サイズを作るとき、何が必要かすぐ分かるようにするため。
-if let match = storeSizes.first(where: { $0.w == W && $0.h == H }) {
+// 横向きは縦横を入れ替えたサイズと比べる
+if let match = storeSizes.first(where: { ($0.w == W && $0.h == H) || ($0.w == H && $0.h == W) }) {
     print("生成: \(outPath)  \(W) × \(H)  → \(match.name.trimmingCharacters(in: .whitespaces))")
 } else {
     print("生成: \(outPath)  \(W) × \(H)  → 既知のストアサイズと一致しません")
