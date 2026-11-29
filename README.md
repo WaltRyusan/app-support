@@ -14,6 +14,7 @@ GitHub Pages で公開している。App Store Connect に登録するURLはこ�
 | コードトーン | `chordtone/` | https://waltryusan.github.io/app-support/chordtone/ |
 | カリンバ譜面作成 | `kalimba/` | https://waltryusan.github.io/app-support/kalimba/ |
 | Tempomodoro | `tempomodoro/` | https://waltryusan.github.io/app-support/tempomodoro/ |
+| mini GAME | `minigame/` | https://waltryusan.github.io/app-support/minigame/ |
 
 プライバシーポリシーは、いずれも同じディレクトリの `privacy.html`。
 
