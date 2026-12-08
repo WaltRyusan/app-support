@@ -12,6 +12,7 @@ GitHub Pages で公開している。App Store Connect に登録するURLはこ�
 | イカブキ | `ikabuki/` | https://waltryusan.github.io/app-support/ikabuki/ |
 | サーモンランガイド | `srbtcg/` | https://waltryusan.github.io/app-support/srbtcg/ |
 | コードトーン | `chordtone/` | https://waltryusan.github.io/app-support/chordtone/ |
+| Chord Piano | `chordpiano/` | https://waltryusan.github.io/app-support/chordpiano/ |
 | カリンバ譜面作成 | `kalimba/` | https://waltryusan.github.io/app-support/kalimba/ |
 | Tempomodoro | `tempomodoro/` | https://waltryusan.github.io/app-support/tempomodoro/ |
 | mini GAME | `minigame/` | https://waltryusan.github.io/app-support/minigame/ |
