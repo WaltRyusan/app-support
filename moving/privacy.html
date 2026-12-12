@@ -12,7 +12,7 @@
 <header>
   <h1>プライバシーポリシー</h1>
   <p class="meta">アプリ名: 引越しリスト<br>
-  制定日: 2026年12月11日 / 最終更新: 2026年12月13日</p>
+  制定日: 2026年12月11日 / 最終更新: 2026年12月13日（家族との共有を追加）</p>
 </header>
 
 <p>比留間 龍三（以下「当方」）は、iOS アプリ「引越しリスト」（以下「本アプリ」）における
@@ -31,8 +31,27 @@
 <h2>2. 利用者が入力・記録する情報の保存先</h2>
 
 <p>本アプリで入力・記録した内容（引っ越しの状況、やること、段ボールの番号と中身、家具、新居の採寸、
-部屋や段ボールの写真、費用、住所変更先のチェック、そろえる物など）は、利用者の端末の中だけに保存されます。
-本アプリが外部のサーバーへ送ることはありません。<strong>当方がこのデータを見たり、取得したりすることはできません。</strong></p>
+部屋や段ボールの写真、費用、住所変更先のチェック、そろえる物など）は、次のいずれかに保存されます。</p>
+
+<div class="table-scroll">
+<table>
+  <tr><th>保存先</th><th>条件</th></tr>
+  <tr><td>利用者の端末の中</td><td>常に保存します</td></tr>
+  <tr><td>利用者ご自身の iCloud（Apple の CloudKit の非公開データベース）</td><td>端末で iCloud にサインインしている場合。同じ Apple アカウントの端末どうしでデータを引き継ぐために使います</td></tr>
+  <tr><td>共有した相手の iCloud（CloudKit の共有データベース）</td><td>「家族と共有」で招待し、相手が参加した場合だけ。共有の対象（やること・そろえる物・当日のチェックリスト・段ボール・家具・新居の採寸と、引っ越しの計画）を、招待した人と参加した人が見たり編集したりするために使います</td></tr>
+</table>
+</div>
+
+<p>iCloud に保存されたデータは Apple が管理し、Apple のプライバシーポリシーに従って取り扱われます。
+<strong>当方がこのデータを見たり、取得したりすることはできません。</strong>
+iCloud にサインインしていない場合は、端末の中だけに保存されます。</p>
+
+<p>共有では、参加した人に、招待した人の名前（iCloud のアカウントの名前）と共有した内容が見えます。
+記録タブの部屋の写真・費用・住所変更先は共有しません。共有はいつでも止められ、参加した人はいつでも抜けられます。</p>
+
+<ul>
+  <li><a href="https://www.apple.com/jp/legal/privacy/" target="_blank" rel="noopener">Apple のプライバシーポリシー</a></li>
+</ul>
 
 <p>このほか、端末の中には次の情報を保存します。これらが外部へ送信されることはありません。</p>
 
@@ -64,6 +83,8 @@
 </div>
 
 <p>位置情報・連絡先・マイクは使用しません。</p>
+
+<p>なお、iCloud の同期と共有のために、ほかの端末や共有相手の変更があったことを知らせる Apple のプッシュ通知（画面には表示されません）を受け取ります。</p>
 
 <h2>4. 広告配信について</h2>
 
@@ -140,7 +161,9 @@
 
 <h2>8. データの削除</h2>
 
-<p>本アプリの中で、各項目を個別に削除できます。本アプリを端末から削除すると、端末の中のデータは消去されます。</p>
+<p>本アプリの中で、各項目を個別に削除できます。本アプリを端末から削除すると、端末の中のデータは消去されます。
+iCloud に保存されたデータは、iOS の「設定」からご自身の iCloud のデータを管理して削除できます。
+共有した内容は、共有を止めると参加した人の端末から消えます。</p>
 
 <h2>9. お子様のプライバシーについて</h2>
 
@@ -174,14 +197,20 @@ The App asks only for the moving date, the names of the old and new municipaliti
 household size, floor plan and situations used to filter procedures.</p>
 
 <p>Everything you enter or record in the App (tasks, boxes, furniture, measurements, photos, expenses, etc.)
-is stored only on your device. The App does not send it to any server, and we cannot access it.
+is stored on your device and, if you are signed in to iCloud, in your own private iCloud database (Apple CloudKit)
+so it can be carried over to your other devices. If you invite family members with "Share with family",
+the shared items (tasks, shopping list, moving-day checklist, boxes, furniture, measurements and the moving plan)
+are stored in CloudKit's shared database so you and the people who join can view and edit them.
+Room photos, expenses and the address-change list are never shared. Data in iCloud is managed by Apple under the
+<a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple Privacy Policy</a>; we cannot access it.
 The App also stores ad-removal purchase status, the time of the last advertisement, launch counts and display flags,
 on your device only.</p>
 
 <p>The App uses the camera (to take photos, read QR labels on boxes, and scan rooms on supported devices),
 photos you choose, the calendar (write-only, to add deadlines) and local notifications (reminders for deadlines).
 All of these are processed on your device and are never sent to us or third parties.
-The App does not use location, contacts or the microphone.</p>
+The App does not use location, contacts or the microphone.
+To keep iCloud in sync and shared, the App receives silent push notifications from Apple.</p>
 
 <p>The App uses <strong>Google AdMob</strong>, a third-party advertising service provided by Google LLC,
 which may collect your advertising identifier (IDFA), IP address, advertising interaction data,
