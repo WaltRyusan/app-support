@@ -60,7 +60,20 @@ App Store / Google Play 向けのスクリーンショットを合成する。
 swift tools/compose.swift
 ```
 
-基本形:
+**ストアに出している形（App Store 用はこれを使う）:**
+
+```bash
+swift tools/compose.swift --in <元画像>.png --out <出力>.png --frame \
+  --title "1行目" --title2 "2行目" --accent "#F5A04A" --bg "#3A3129,#141211"
+```
+
+- 見出しは太字の2行（2行とも同じ大きさ）。1行が収まらないと書き出さずに止まる。全角で1行14字が上限、12字以内を勧める
+- iPhone の枠（ダイナミックアイランド・側面のボタン）を描き、画面は切り抜かずに全体を入れる
+- 書体は Noto Sans JP Black（Figma と同じ）。入っていなければシステムの太字で代わりにする
+- 枠を描くので Google Play には使えない（デバイスの画像が禁止）。Google Play 用は下の基本形で作る
+- 作り方の流れ（撮影から提出まで）は skill `app-store-screenshots`
+
+基本形（枠なし。Google Play 用・部分の切り抜き）:
 
 ```bash
 swift tools/compose.swift --in <元画像>.png --out <出力>.png \

@@ -15,6 +15,12 @@
 //      [--labels "左,右"]  # 2枚並べたときに各画像の下へ付ける見出し
 //      [--stack]          # 2枚を横ではなく上下に並べる
 //
+//  ストアに出している形（太字2行＋iPhone の枠）:
+//    swift compose.swift --in <png> --out <png> --frame \
+//      --title "1行目" --title2 "2行目" --accent "#F5A04A" --bg "#RRGGBB,#RRGGBB"
+//    ・見出しは2行とも同じ太さ・大きさ。1行が枠に収まらないときは書き出さずに止める
+//    ・画面は切り抜かず、枠の中に全体を入れる（--crop / --in2 / --scale は使わない）
+//
 
 import AppKit
 import CoreGraphics
@@ -26,7 +32,13 @@ var i = 1
 let argv = CommandLine.arguments
 while i < argv.count {
     let key = argv[i]
-    guard key.hasPrefix("--"), i + 1 < argv.count else { i += 1; continue }
+    guard key.hasPrefix("--") else { i += 1; continue }
+    // 値のない指定（--frame など）は、次が "--" で始まるか末尾なら値なしとして扱う
+    if i + 1 >= argv.count || argv[i + 1].hasPrefix("--") {
+        opts[String(key.dropFirst(2))] = ""
+        i += 1
+        continue
+    }
     opts[String(key.dropFirst(2))] = argv[i + 1]
     i += 2
 }
@@ -173,9 +185,134 @@ func drawCentered(_ text: String, size: CGFloat, y: CGFloat, color: CGColor,
     CTLineDraw(line, ctx)
 }
 
+let landscape = W > H
+
+// MARK: - ストアの形（--frame）
+
+/// 見出しの書体。ストアの画像は Figma の Noto Sans JP Black で作っている。
+/// 入っていない Mac ではシステムの最も太い書体で代わりにする
+func headlineFont(_ size: CGFloat) -> NSFont {
+    NSFont(name: "NotoSansJP-Black", size: size) ?? NSFont.systemFont(ofSize: size, weight: .black)
+}
+
+/// 太字の見出しを1行描く。枠に収まらなければ描かずに止める。
+/// 縮めて収めると枚数ごとに字の大きさがばらつくので、文言を短くしてもらう
+func drawHeadline(_ text: String, size: CGFloat, baselineFromTop: CGFloat, maxWidth: CGFloat) {
+    guard !text.isEmpty else { return }
+    let attrs: [NSAttributedString.Key: Any] = [
+        .font: headlineFont(size),
+        .foregroundColor: NSColor.white
+    ]
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attrs))
+    let b = CTLineGetBoundsWithOptions(line, [])
+    if b.width > maxWidth {
+        print("見出しが枠からはみ出します（\(Int(b.width)) / \(Int(maxWidth))px）: \(text)")
+        print("文言を短くしてください。全角で1行14字が上限（12字以内を勧める）")
+        exit(1)
+    }
+    ctx.textPosition = CGPoint(x: (CGFloat(W) - b.width) / 2, y: CGFloat(H) - baselineFromTop)
+    CTLineDraw(line, ctx)
+}
+
+/// iPhone の枠（本体・側面のボタン・ダイナミックアイランド）と画面を描く。
+/// 寸法は画面の短い辺に対する割合で決める（iPhone 17 Pro Max の見た目に合わせた値）
+func drawPhone(_ img: CGImage, screen: CGRect) {
+    let short = min(screen.width, screen.height)
+    let bezel = short * 0.036
+    let screenR = short * 0.125
+    let body = screen.insetBy(dx: -bezel, dy: -bezel)
+    let bodyR = screenR + bezel
+
+    // 側面のボタン。縦向きは左に3つ（アクション・音量の上下）と右に1つ（電源）
+    let btnW = short * 0.012
+    ctx.setFillColor(CGColor(gray: 0.16, alpha: 1))
+    func button(along t: CGFloat, length: CGFloat, leftSide: Bool) {
+        // t は本体の上端からの割合。横向きのときは上下の辺に付ける
+        if landscape {
+            let x = body.minX + body.width * t
+            let y = leftSide ? body.maxY - btnW * 0.4 : body.minY - btnW * 0.6
+            ctx.fill(CGRect(x: x, y: y, width: length, height: btnW))
+        } else {
+            let y = body.maxY - body.height * t - length
+            let x = leftSide ? body.minX - btnW * 0.6 : body.maxX - btnW * 0.4
+            ctx.fill(CGRect(x: x, y: y, width: btnW, height: length))
+        }
+    }
+    let longSide = max(body.width, body.height)
+    button(along: 0.17, length: longSide * 0.045, leftSide: true)
+    button(along: 0.25, length: longSide * 0.075, leftSide: true)
+    button(along: 0.34, length: longSide * 0.075, leftSide: true)
+    button(along: 0.27, length: longSide * 0.11, leftSide: false)
+
+    // 本体（影つき）
+    let bodyPath = CGPath(roundedRect: body, cornerWidth: bodyR, cornerHeight: bodyR, transform: nil)
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -20 * k), blur: 56 * k,
+                  color: CGColor(red: 0, green: 0, blue: 0, alpha: 0.5))
+    ctx.addPath(bodyPath); ctx.setFillColor(CGColor(gray: 0.04, alpha: 1)); ctx.fillPath()
+    ctx.restoreGState()
+    // 本体の縁。暗い背景でも輪郭が見えるように少し明るくする
+    ctx.addPath(CGPath(roundedRect: body.insetBy(dx: bezel * 0.12, dy: bezel * 0.12),
+                       cornerWidth: bodyR, cornerHeight: bodyR, transform: nil))
+    ctx.setStrokeColor(CGColor(gray: 0.28, alpha: 1))
+    ctx.setLineWidth(bezel * 0.22)
+    ctx.strokePath()
+
+    // 画面
+    ctx.saveGState()
+    ctx.addPath(CGPath(roundedRect: screen, cornerWidth: screenR, cornerHeight: screenR, transform: nil))
+    ctx.clip()
+    ctx.draw(img, in: screen)
+    ctx.restoreGState()
+
+    // ダイナミックアイランド。シミュレータのスクショには写らないので描き足す
+    let islandLong = short * 0.286, islandShort = short * 0.084, islandGap = short * 0.025
+    let island = landscape
+        ? CGRect(x: screen.minX + islandGap, y: screen.midY - islandLong / 2, width: islandShort, height: islandLong)
+        : CGRect(x: screen.midX - islandLong / 2, y: screen.maxY - islandGap - islandShort, width: islandLong, height: islandShort)
+    ctx.addPath(CGPath(roundedRect: island, cornerWidth: islandShort / 2, cornerHeight: islandShort / 2, transform: nil))
+    ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+    ctx.fillPath()
+}
+
+if opts["frame"] != nil {
+    // 位置はストアに出している画像（ポケタイプ・Tempomodoro）を測った値。1320 幅が基準
+    let f = landscape
+        ? (size: 64.0, line1: 150.0, line2: 240.0, bar: 270.0, phoneTop: 330.0, bottom: 40.0, margin: 160.0)
+        : (size: 88.0, line1: 300.0, line2: 428.0, bar: 486.0, phoneTop: 640.0, bottom: 74.0, margin: 80.0)
+    let maxText = CGFloat(W) - CGFloat(f.margin) * 2 * k
+    drawHeadline(title, size: f.size * k, baselineFromTop: f.line1 * k, maxWidth: maxText)
+    drawHeadline(opts["title2"] ?? "", size: f.size * k, baselineFromTop: f.line2 * k, maxWidth: maxText)
+
+    let barW: CGFloat = 132 * k, barH: CGFloat = 10 * k
+    ctx.setFillColor(accent)
+    ctx.fill(CGRect(x: (CGFloat(W) - barW) / 2, y: CGFloat(H) - f.bar * k - barH, width: barW, height: barH))
+
+    // 画面の大きさは、縦向きは幅の 73%、横向きは高さで決め、入らなければ縮める
+    let areaTop = CGFloat(H) - f.phoneTop * k
+    let areaBottom = f.bottom * k
+    let aspect = CGFloat(cg.height) / CGFloat(cg.width)
+    var sw = landscape ? CGFloat(W) * 0.80 : CGFloat(W) * 0.73
+    var sh = sw * aspect
+    let bezelPad = min(sw, sh) * 0.036 * 2
+    if sh + bezelPad > areaTop - areaBottom {
+        sh = areaTop - areaBottom - bezelPad
+        sw = sh / aspect
+    }
+    let screenRect = CGRect(x: (CGFloat(W) - sw) / 2, y: areaTop - min(sw, sh) * 0.036 - sh, width: sw, height: sh)
+    drawPhone(cg, screen: screenRect)
+
+    guard let out = ctx.makeImage(),
+          let data = NSBitmapImageRep(cgImage: out).representation(using: .png, properties: [:]) else {
+        print("生成失敗"); exit(1)
+    }
+    try! data.write(to: URL(fileURLWithPath: outPath))
+    print("生成: \(outPath)  \(W) × \(H)")
+    exit(0)
+}
+
 // キャプション
 // 横向きは縦の余裕がないので、キャプションを小さく上に詰め、画面を大きく見せる
-let landscape = W > H
 let layout = landscape
     ? (titleSize: 88.0, titleY: 170.0, subSize: 50.0, subY: 255.0, barY: 315.0, areaTop: 360.0, minBottom: 60.0)
     : (titleSize: 112.0, titleY: 320.0, subSize: 62.0, subY: 440.0, barY: 530.0, areaTop: 660.0, minBottom: 150.0)
